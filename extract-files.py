@@ -4263,6 +4263,29 @@ def blob_fixup_ntgallery_details_brand(ctx, file, file_path, *args, tmp_dir=None
         raise ValueError(f'NTGallery details brand checks: expected 2, patched {count} in {smali}')
     smali.write_text(fixed, encoding='utf-8')
 
+def blob_fixup_ntgallery_slider_haptics(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # The editor sliders tick with a raw 20 ms one-shot, which skips the
+    # device's predefined effects. Play EFFECT_TICK instead, the effect the
+    # framework uses for the app's SEGMENT_TICK haptic feedback.
+    if tmp_dir is None:
+        return
+
+    smali, data = _ntgallery_find_smali(tmp_dir, '->vibratorEffectMap:Ljava/util/HashMap;')
+    if 'createPredefined(I)Landroid/os/VibrationEffect;' in data:
+        return
+
+    fixed, count = re.subn(
+        r'    const-wide/16 (?P<d>v\d+), 0x14\n\n'
+        r'    const/16 (?P<a>v\d+), 0x64\n\n'
+        r'    invoke-static \{(?P=d), v\d+, (?P=a)\}, Landroid/os/VibrationEffect;->createOneShot\(JI\)Landroid/os/VibrationEffect;\n',
+        r'    const/4 \g<d>, 0x2\n\n'
+        r'    invoke-static {\g<d>}, Landroid/os/VibrationEffect;->createPredefined(I)Landroid/os/VibrationEffect;\n',
+        data,
+    )
+    if count != 1:
+        raise ValueError(f'NTGallery slider one-shot vibration not found in {smali}')
+    smali.write_text(fixed, encoding='utf-8')
+
 def blob_fixup_ntgallery_device_name(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
     # Photo details and watermarks name the device from the EXIF model, which
     # correctModel() maps only for Nothing models. For photos taken on this
@@ -4398,6 +4421,7 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_ntgallery_watermark)
         .call(blob_fixup_ntgallery_details_brand)
         .call(blob_fixup_ntgallery_device_name)
+        .call(blob_fixup_ntgallery_slider_haptics)
         .apktool_pack()
         .stripzip(),
 }  # fmt: skip
