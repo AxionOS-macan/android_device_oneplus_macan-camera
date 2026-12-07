@@ -14,6 +14,7 @@ PRODUCT_COPY_FILES += \
     $(OPLUS_CAMERA_PATH)/configs/init/init.oplus.camera_rus.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.oplus.camera_rus.rc \
     $(OPLUS_CAMERA_PATH)/configs/extension/com.oplus.app-features.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/extension/com.oplus.app-features.xml \
     $(OPLUS_CAMERA_PATH)/configs/permissions/com.oplus.android-features.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/com.oplus.android-features.xml \
+    $(OPLUS_CAMERA_PATH)/configs/permissions/com.nothing.feature.gallery.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/com.nothing.feature.gallery.xml \
     $(OPLUS_CAMERA_PATH)/configs/permissions/oplus_google_lens_config.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/oplus_google_lens_config.xml \
     $(OPLUS_CAMERA_PATH)/configs/permissions/privapp-permissions-oplus.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-oplus.xml \
     $(OPLUS_CAMERA_PATH)/configs/framework/androidx.camera.extensions.impl.jar:$(TARGET_COPY_OUT_SYSTEM_EXT)/framework/androidx.camera.extensions.impl.jar \
@@ -44,7 +45,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.build.version.oplusrom.display=16.0.8 \
     ro.build.version.oplusrom.confidential=V16.1.0 \
     ro.com.google.lens.oem_camera_package=com.oplus.camera \
-    ro.com.google.lens.oem_image_package=com.oneplus.gallery,com.oplus.screenshot \
+    ro.com.google.lens.oem_image_package=com.oneplus.gallery,com.oplus.screenshot,com.nothing.gallery \
     ro.camerax.extensions.enabled=true \
     ro.oplus.fusionlight=true \
     ro.oplus.camera.defercap.support=1 \

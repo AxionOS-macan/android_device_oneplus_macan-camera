@@ -4556,6 +4556,217 @@ def blob_fixup_apsclient_force_java_heif(ctx, file, file_path, *args, **kwargs):
     path.write_bytes(result)
 
 
+def _ntgallery_find_smali(tmp_dir, *needles):
+    for smali in Path(tmp_dir).glob('smali*/**/*.smali'):
+        data = smali.read_text(encoding='utf-8', errors='ignore')
+        if all(needle in data for needle in needles):
+            return smali, data
+    raise ValueError(f'NTGallery smali containing {needles} not found')
+
+def blob_fixup_ntgallery_nothing_device(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # The Application decides isNothingDevice from Build.BRAND and refuses to
+    # run elsewhere ("not a Nothing device"). Make the getter return true. The
+    # pre-installed check needs no patch: it reads FLAG_SYSTEM, which a
+    # system_ext priv-app has.
+    if tmp_dir is None:
+        return
+
+    smali, data = _ntgallery_find_smali(tmp_dir, ' isNothingDevice:Z\n')
+    marker = '    # ntgallery: isNothingDevice forced true\n'
+    if marker in data:
+        return
+    getter = (
+        r'(\.method public final \w+\(\)Z\n'
+        r'    \.locals 0\n\n)'
+        r'    iget-boolean p0, p0, L[^;]+;->isNothingDevice:Z\n'
+    )
+    fixed, count = re.subn(getter, r'\1' + marker + r'    const/4 p0, 0x1\n', data)
+    if count != 1:
+        raise ValueError(f'NTGallery isNothingDevice getter not found in {smali}')
+    smali.write_text(fixed, encoding='utf-8')
+
+def blob_fixup_ntgallery_nt_features_guard(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # Feature queries reflect com.nothing.NtFeaturesUtils from the Nothing
+    # framework. The class lookup throws RuntimeException when it is absent,
+    # which crashes the viewer and the photo editor. Report the feature as
+    # unsupported instead.
+    if tmp_dir is None:
+        return
+
+    smali, data = _ntgallery_find_smali(tmp_dir, '"com.nothing.NtFeaturesUtils"')
+    if ':ntgallery_nt_lookup_failed' in data:
+        return
+
+    method = re.search(
+        r'(?ms)^\.method public static \w+\(Ljava/lang/String;\)Z\n'
+        r'(?:(?!^\.end method).)*?'
+        r'^    const-string (v\d+), "com\.nothing\.NtFeaturesUtils"\n'
+        r'.*?^\.end method',
+        data,
+    )
+    if method is None:
+        raise ValueError(f'NTGallery NtFeaturesUtils lookup not found in {smali}')
+    reg = method.group(1)
+
+    body, count = re.subn(
+        rf'(    const-string {reg}, "com\.nothing\.NtFeaturesUtils"\n\n'
+        rf'    invoke-static \{{{reg}\}}, L[^;]+;->\w+\(Ljava/lang/String;\)Ljava/lang/Class;\n\n'
+        rf'    move-result-object {reg}\n)',
+        r'    :ntgallery_nt_lookup_start\n'
+        r'\1'
+        r'    :ntgallery_nt_lookup_end\n'
+        r'    .catch Ljava/lang/RuntimeException; '
+        r'{:ntgallery_nt_lookup_start .. :ntgallery_nt_lookup_end} :ntgallery_nt_lookup_failed\n',
+        method.group(0),
+        count=1,
+    )
+    if count != 1:
+        raise ValueError(f'NTGallery NtFeaturesUtils class lookup not found in {smali}')
+    body = body.replace(
+        '\n.end method',
+        '\n\n    :ntgallery_nt_lookup_failed\n'
+        '    const/4 p0, 0x0\n'
+        '\n'
+        '    return p0\n'
+        '.end method',
+    )
+    smali.write_text(data[:method.start()] + body + data[method.end():], encoding='utf-8')
+
+def blob_fixup_ntgallery_watermark(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # Watermark styles beyond the basic ones are limited to photos whose EXIF
+    # Make/Model a native check recognises as a Nothing device. Treat every
+    # photo that has EXIF device info as eligible.
+    if tmp_dir is None:
+        return
+
+    smali, data = _ntgallery_find_smali(tmp_dir, 'checkTakenByNothingDevice(Ljava/lang/String;)Z')
+    if '->checkTakenByNothingDevice(' not in data:
+        return
+
+    fixed, count = re.subn(
+        r'    invoke-static \{(p\d+|v\d+)\}, L[^;]+;->checkTakenByNothingDevice\(Ljava/lang/String;\)Z\n\n'
+        r'    move-result \1\n',
+        r'    const/4 \1, 0x1\n',
+        data,
+    )
+    if count != 1:
+        raise ValueError(f'NTGallery checkTakenByNothingDevice call not found in {smali}')
+    smali.write_text(fixed, encoding='utf-8')
+
+def blob_fixup_ntgallery_details_brand(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # The details view prints a hard-coded "Nothing" (or "CMF by Nothing")
+    # brand in front of the device name of photos it deems taken by a Nothing
+    # device, which after the watermark fixup is every photo. Always print the
+    # EXIF make instead; Nothing photos carry "Nothing" there anyway.
+    if tmp_dir is None:
+        return
+
+    smali, data = _ntgallery_find_smali(tmp_dir, '->mediaDetailsDeviceNameView:Landroid/widget/TextView;')
+    marker = '    # ntgallery: details brand from EXIF make\n'
+    if marker in data:
+        return
+
+    fixed, count = re.subn(
+        r'(?s)(    iget-object v\d+, p0, L[^;]+;->mediaDetailsDeviceNameView:Landroid/widget/TextView;\n'
+        r'(?:(?!\.end method)(?!->mediaDetailsDeviceNameView:).)*?)'
+        r'    invoke-static \{[pv]\d+\}, L[^;]*/MediaMetadataKt;->\w+\(L[^;]+;\)Z\n\n'
+        r'    move-result (v\d+)\n',
+        r'\1' + marker + r'    const/4 \2, 0x0\n',
+        data,
+    )
+    if count != 2:
+        raise ValueError(f'NTGallery details brand checks: expected 2, patched {count} in {smali}')
+    smali.write_text(fixed, encoding='utf-8')
+
+def blob_fixup_ntgallery_device_name(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # Photo details and watermarks name the device from the EXIF model, which
+    # correctModel() maps only for Nothing models. For photos taken on this
+    # device, fall back to the Oplus market name (ro.vendor.oplus.market.enname,
+    # then ro.vendor.oplus.market.name), which OnePlus Gallery and OplusCamera
+    # also use, instead of showing the model number.
+    if tmp_dir is None:
+        return
+
+    smali, data = _ntgallery_find_smali(tmp_dir, 'correctModel(Ljava/lang/String;)Ljava/lang/String;')
+    if 'ntgalleryDeviceName' in data:
+        return
+
+    fixed, count = re.subn(
+        r'(    invoke-static \{(?P<model>[pv]\d+)\}, (?P<cls>L[^;]+;)->correctModel\(Ljava/lang/String;\)Ljava/lang/String;\n\n'
+        r'    move-result-object (?P<out>[pv]\d+)\n)',
+        r'\1\n'
+        r'    invoke-static {\g<out>, \g<model>}, \g<cls>->ntgalleryDeviceName(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n\n'
+        r'    move-result-object \g<out>\n',
+        data,
+    )
+    if count != 1:
+        raise ValueError(f'NTGallery correctModel call not found in {smali}')
+
+    fixed += '''
+.method private static ntgalleryDeviceName(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    .locals 2
+
+    if-eqz p0, :check_model
+
+    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v0
+
+    if-nez v0, :check_model
+
+    invoke-virtual {p0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :keep
+
+    :check_model
+    sget-object v0, Landroid/os/Build;->MODEL:Ljava/lang/String;
+
+    invoke-virtual {p1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-eqz v0, :keep
+
+    const-string v0, "ro.vendor.oplus.market.enname"
+
+    const-string v1, ""
+
+    invoke-static {v0, v1}, Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v1
+
+    if-eqz v1, :market_name
+
+    const-string v0, "ro.vendor.oplus.market.name"
+
+    const-string v1, ""
+
+    invoke-static {v0, v1}, Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v1
+
+    if-nez v1, :keep
+
+    :market_name
+    return-object v0
+
+    :keep
+    return-object p0
+.end method
+'''
+    smali.write_text(fixed, encoding='utf-8')
+
+
 lib_fixups: lib_fixups_user_type = {
     # **lib_fixups already includes the clang RT ubsan and proto 3.9.1
     # fixups that were previously handled by the bash helper functions
@@ -4596,6 +4807,15 @@ blob_fixups: blob_fixups_user_type = {
         .apktool_pack()
         .stripzip()
         .call(lambda ctx, file, file_path, *args, **kwargs: run_cmd(['split', '--bytes=20M', '-d', file_path, f'{file_path}.part']), need_tmp_dir=False),
+    'system_ext/priv-app/NTGallery/NTGallery.apk': blob_fixup()
+        .call(blob_fixup_apktool_unpack_src)
+        .call(blob_fixup_ntgallery_nothing_device)
+        .call(blob_fixup_ntgallery_nt_features_guard)
+        .call(blob_fixup_ntgallery_watermark)
+        .call(blob_fixup_ntgallery_details_brand)
+        .call(blob_fixup_ntgallery_device_name)
+        .apktool_pack()
+        .stripzip(),
 }  # fmt: skip
 
 namespace_imports = [
