@@ -242,5 +242,5 @@ system_ext/lib64/liboplus-uah-client.so;MODULE_SUFFIX=_system_ext
 system_ext/lib64/vendor.oplus.hardware.cameraMDM@1.0.so
 
 # Nothing Gallery - from Nothing Phone (4a) Pro (Nothing OS 5.0 C5.0-261021-1625)
-system_ext/priv-app/NTGallery/NTGallery.apk|6cd80c23321d75c9ea28d68a5d3e4175ef53d58b|e70a7a7b6259d2e92f4a04949f3b42fa6e4b9913
+system_ext/priv-app/NTGallery/NTGallery.apk;OVERRIDES=Glimpse,Gallery2|6cd80c23321d75c9ea28d68a5d3e4175ef53d58b|e70a7a7b6259d2e92f4a04949f3b42fa6e4b9913
 system_ext/priv-app/NTGalleryMediaProxy/NTGalleryMediaProxy.apk|cd291d35141df3586bdf365d13113c477f4cf589
