@@ -23,6 +23,7 @@ from extract_utils.utils import run_cmd
 from hashlib import sha256
 from pathlib import Path
 import glob
+import os
 import re
 import shutil
 
@@ -82,6 +83,15 @@ def _empty_map_smali_body() -> str:
         '\n'
         '    return-object v0\n'
     )
+
+def blob_fixup_split_parts(ctx, file, file_path, *args, **kwargs):
+    # GitHub rejects files over 100 MB, so store the APK as 20M parts that
+    # vendorsetup.sh joins back together. Drop stale parts first, since
+    # split never removes them and they would be joined onto the end.
+    for part in glob.glob(f'{glob.escape(file_path)}.part*'):
+        os.remove(part)
+
+    run_cmd(['split', '--bytes=20M', '-d', file_path, f'{file_path}.part'])
 
 def blob_fixup_apktool_unpack_src(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
     if tmp_dir is None:
@@ -4413,7 +4423,7 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_strip_oem_permissions)
         .apktool_pack()
         .stripzip()
-        .call(lambda ctx, file, file_path, *args, **kwargs: run_cmd(['split', '--bytes=20M', '-d', file_path, f'{file_path}.part']), need_tmp_dir=False),
+        .call(blob_fixup_split_parts, need_tmp_dir=False),
     'system_ext/priv-app/NTGallery/NTGallery.apk': blob_fixup()
         .call(blob_fixup_apktool_unpack_src)
         .call(blob_fixup_ntgallery_nothing_device)
@@ -4423,7 +4433,8 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_ntgallery_device_name)
         .call(blob_fixup_ntgallery_slider_haptics)
         .apktool_pack()
-        .stripzip(),
+        .stripzip()
+        .call(blob_fixup_split_parts, need_tmp_dir=False),
 }  # fmt: skip
 
 namespace_imports = [

@@ -1,6 +1,11 @@
 export UNSAFE_DISABLE_HIDDENAPI_FLAGS=true
 
-OPLUS_CAM="vendor/oneplus/macan-camera/proprietary/system_ext/priv-app/OplusCamera/OplusCamera.apk"
-if [ ! -f "$OPLUS_CAM" ] || [ "${OPLUS_CAM}.part00" -nt "$OPLUS_CAM" ]; then
-    cat "${OPLUS_CAM}".part* > "$OPLUS_CAM"
-fi
+# These APKs are stored as parts (GitHub file size limit), join them back.
+for apk in \
+    vendor/oneplus/macan-camera/proprietary/system_ext/priv-app/OplusCamera/OplusCamera.apk \
+    vendor/oneplus/macan-camera/proprietary/system_ext/priv-app/NTGallery/NTGallery.apk; do
+    if [ ! -f "$apk" ] || [ "${apk}.part00" -nt "$apk" ]; then
+        cat "${apk}".part* > "$apk"
+    fi
+done
+unset apk
