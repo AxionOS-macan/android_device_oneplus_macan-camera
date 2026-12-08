@@ -4545,7 +4545,8 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_opluscamera_aac_stereo)
         .call(blob_fixup_strip_oem_permissions)
         .apktool_pack()
-        .stripzip(),
+        .stripzip()
+        .call(blob_fixup_split_20m, need_tmp_dir=False),
     'system_ext/priv-app/OppoGallery2/OppoGallery2.apk': blob_fixup()
         .call(blob_fixup_oppogallery_unpack)
         .call(blob_fixup_oppogallery_receiver_flags)
