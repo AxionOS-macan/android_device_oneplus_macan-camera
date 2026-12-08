@@ -26,6 +26,7 @@ import glob
 import os
 import re
 import shutil
+import struct
 
 APSCLIENT_STOCK_SHA256 = 'b6669463a2dbdc22d20d0bb1a565ef9f1cc058f5f34c627a8d49971f7c509bec'
 APSCLIENT_PATCHED_SHA256 = 'fadd66bfe6344294fa0d3055382b1506e8432d01a562849478be82973e5974f8'
@@ -4296,6 +4297,49 @@ def blob_fixup_ntgallery_slider_haptics(ctx, file, file_path, *args, tmp_dir=Non
         raise ValueError(f'NTGallery slider one-shot vibration not found in {smali}')
     smali.write_text(fixed, encoding='utf-8')
 
+NTGALLERY_VERSION_CODE_BASE = 2_000_000_000
+
+def blob_fixup_ntgallery_version_code(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
+    # The Play Store offers Nothing's own builds as updates. They are signed
+    # with Nothing's key, so they always fail to install, and they would drop
+    # these fixups anyway. Raise the versionCode above any Play release,
+    # keeping the original in the low digits.
+    if tmp_dir is None:
+        return
+
+    attr_version_code, attr_version_code_major = 0x0101021b, 0x01010576
+    manifest = Path(tmp_dir, 'AndroidManifest.xml')
+    data = bytearray(manifest.read_bytes())
+    res_ids = []
+    off = struct.unpack_from('<H', data, 2)[0]
+    while off < len(data):
+        chunk_type, header_size, chunk_size = struct.unpack_from('<HHI', data, off)
+        if chunk_type == 0x0180:
+            res_ids = list(struct.unpack_from(f'<{(chunk_size - header_size) // 4}I', data, off + header_size))
+        elif chunk_type == 0x0102:
+            # The first element is <manifest>.
+            attr_start, attr_size, attr_count = struct.unpack_from('<HHH', data, off + header_size + 8)
+            version = None
+            for i in range(attr_count):
+                a = off + header_size + attr_start + i * attr_size
+                name = struct.unpack_from('<I', data, a + 4)[0]
+                res_id = res_ids[name] if name < len(res_ids) else None
+                if res_id == attr_version_code_major and struct.unpack_from('<I', data, a + 16)[0]:
+                    raise ValueError('NTGallery versionCodeMajor is set, adjust the versionCode fixup')
+                if res_id == attr_version_code and data[a + 15] in (0x10, 0x11):
+                    version = a + 16
+            if version is None:
+                raise ValueError('NTGallery android:versionCode not found in AndroidManifest.xml')
+            value = struct.unpack_from('<I', data, version)[0]
+            if value < NTGALLERY_VERSION_CODE_BASE:
+                if value + NTGALLERY_VERSION_CODE_BASE > 0x7fffffff:
+                    raise ValueError(f'NTGallery versionCode {value} is too large to raise')
+                struct.pack_into('<I', data, version, value + NTGALLERY_VERSION_CODE_BASE)
+                manifest.write_bytes(data)
+            return
+        off += chunk_size
+    raise ValueError('NTGallery <manifest> element not found in AndroidManifest.xml')
+
 def blob_fixup_ntgallery_device_name(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
     # Photo details and watermarks name the device from the EXIF model, which
     # correctModel() maps only for Nothing models. For photos taken on this
@@ -4432,6 +4476,7 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_ntgallery_details_brand)
         .call(blob_fixup_ntgallery_device_name)
         .call(blob_fixup_ntgallery_slider_haptics)
+        .call(blob_fixup_ntgallery_version_code)
         .apktool_pack()
         .stripzip()
         .call(blob_fixup_split_parts, need_tmp_dir=False),
