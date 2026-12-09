@@ -4517,13 +4517,6 @@ def blob_fixup_fileencryption_secure_settings(ctx, file, file_path, *args, tmp_d
         manifest.write_text(data.replace('<application ', perm + '\n    <application ', 1), encoding='utf-8')
 
 
-def blob_fixup_split_20m(ctx, file, file_path, *args, **kwargs):
-    # Over GitHub's 100 MB file limit: split after fixups, vendorsetup.sh joins.
-    for part in glob.glob(f'{file_path}.part*'):
-        Path(part).unlink()
-    run_cmd(['split', '--bytes=20M', '-d', file_path, f'{file_path}.part'])
-
-
 blob_fixups: blob_fixups_user_type = {
     # Match the charger interface version the device trees use for the
     # other camera.oemlayer libraries, or Soong sees both V8 and V9.
@@ -4545,8 +4538,7 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_opluscamera_aac_stereo)
         .call(blob_fixup_strip_oem_permissions)
         .apktool_pack()
-        .stripzip()
-        .call(blob_fixup_split_20m, need_tmp_dir=False),
+        .stripzip(),
     'system_ext/priv-app/OppoGallery2/OppoGallery2.apk': blob_fixup()
         .call(blob_fixup_oppogallery_unpack)
         .call(blob_fixup_oppogallery_receiver_flags)
@@ -4559,8 +4551,7 @@ blob_fixups: blob_fixups_user_type = {
         .call(blob_fixup_oppogallery_share_preview)
         .call(blob_fixup_oppogallery_set_as_wallpaper)
         .call(blob_fixup_oppogallery_pack)
-        .stripzip()
-        .call(blob_fixup_split_20m, need_tmp_dir=False),
+        .stripzip(),
     'system_ext/priv-app/AIUnit/AIUnit.apk': blob_fixup()
         .call(blob_fixup_apktool_unpack_manifest)
         .call(blob_fixup_aiunit_settings_category)
@@ -4589,9 +4580,53 @@ module = ExtractUtilsModule(
     namespace_imports=namespace_imports,
 )
 
+# APKs over GitHub's 100 MB file limit are stored in the vendor repo as
+# 20M parts and joined by vendorsetup.sh. Join them before extracting, so
+# pinned ones are found when extract-utils restores pinned files from the
+# vendor dir, and split them again afterwards: restored pinned files skip
+# their fixups, so splitting in a fixup would leave them without parts.
+SPLIT_APKS = (
+    'system_ext/priv-app/OplusCamera/OplusCamera.apk',
+    'system_ext/priv-app/OppoGallery2/OppoGallery2.apk',
+)
+SPLIT_SIZE = 20 * 1024 * 1024
+
+
+def _split_apk_paths():
+    proprietary = Path(__file__).resolve().parents[3] / 'vendor/oneplus/macan-camera/proprietary'
+    for apk in SPLIT_APKS:
+        path = proprietary / apk
+        yield path, sorted(path.parent.glob(path.name + '.part*'))
+
+
+def join_split_apks():
+    for path, parts in _split_apk_paths():
+        if parts and (not path.exists() or parts[0].stat().st_mtime > path.stat().st_mtime):
+            with open(path, 'wb') as out:
+                for part in parts:
+                    out.write(part.read_bytes())
+
+
+def split_apks():
+    for path, parts in _split_apk_paths():
+        if not path.exists():
+            continue
+        for part in parts:
+            part.unlink()
+        with open(path, 'rb') as apk:
+            index = 0
+            while chunk := apk.read(SPLIT_SIZE):
+                Path(f'{path}.part{index:02d}').write_bytes(chunk)
+                index += 1
+        # Keep the APK newer than its parts, so vendorsetup.sh doesn't rejoin it.
+        path.touch()
+
+
 if __name__ == '__main__':
+    join_split_apks()
     utils = ExtractUtils.device(module)
     utils.run()
+    split_apks()
     
 from pathlib import Path
 import os
