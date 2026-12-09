@@ -240,3 +240,24 @@ system_ext/lib64/libbsproxy.so
 system_ext/lib64/libcsextimpl.so;DISABLE_CHECKELF
 system_ext/lib64/liboplus-uah-client.so;MODULE_SUFFIX=_system_ext
 system_ext/lib64/vendor.oplus.hardware.cameraMDM@1.0.so
+
+# OnePlus Gallery - from OnePlus 15R (OxygenOS 17.0.1.200 CPH2769_11.C.17)
+my_stock/priv-app/OppoGallery2/OppoGallery2.apk:system_ext/priv-app/OppoGallery2/OppoGallery2.apk;OVERRIDES=Glimpse,Gallery2|3352880a3c46c37990040eceac84a0d920034c3d|77d040e77b0e8be34037a5fc4dc8dc99fd886ac0
+odm/lib64/libQnnHtp.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtp.so;EXTRACT_ONLY|f32303261555882f94cbdde42a628c1283ed84e5
+odm/lib64/libQnnHtpPrepare.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtpPrepare.so;EXTRACT_ONLY|38a542e65dd46167e14cf6d7595d8cdf6482cb43
+odm/lib64/libQnnHtpV81CalculatorStub.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtpV81CalculatorStub.so;EXTRACT_ONLY|8bd930fb3b5eedf0cebf89721a7dcc3124db7cdf
+odm/lib64/libQnnHtpV81Stub.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtpV81Stub.so;EXTRACT_ONLY|fe790d5fc2c04c2ec3253493f642570f39fd38ff
+odm/lib64/libQnnSaver.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnSaver.so;EXTRACT_ONLY|e92b49fb865707196b18c59ea581f847ade02ffc
+odm/lib64/libQnnSystem.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnSystem.so;EXTRACT_ONLY|725ef8b02df6bb5d7f9b0e352d5fd525ab7fbce1
+my_stock/priv-app/AIUnit/AIUnit.apk:system_ext/priv-app/AIUnit/AIUnit.apk|35ca082bab6831fb6e82be1aa83d0111ac0d7b00|43312c5783031ca3c1c0f31e200a0e036dbb3b52
+my_stock/priv-app/AIUnit/lib/arm64/libaiunit_base_jni.so:system_ext/priv-app/AIUnit/lib/arm64/libaiunit_base_jni.so;EXTRACT_ONLY|73004fd6152051369229651f7853e090893331c5
+my_stock/priv-app/AIUnit/lib/arm64/libaiunit_framework_jni.so:system_ext/priv-app/AIUnit/lib/arm64/libaiunit_framework_jni.so;EXTRACT_ONLY|9b28615714e85c586af4802542ab78e3788d4fe0
+my_stock/priv-app/AIUnit/lib/arm64/libaiunit_framework.so:system_ext/priv-app/AIUnit/lib/arm64/libaiunit_framework.so;EXTRACT_ONLY|184c0dd575015310c84fa8ce0ba6f339491cb807
+my_stock/priv-app/AIUnit/lib/arm64/libaiunit_sdk_core.so:system_ext/priv-app/AIUnit/lib/arm64/libaiunit_sdk_core.so;EXTRACT_ONLY|8819c826a5928c87b57289e5818075f0c08c0616
+my_stock/priv-app/AIUnit/lib/arm64/libcore_tokenizers.so:system_ext/priv-app/AIUnit/lib/arm64/libcore_tokenizers.so;EXTRACT_ONLY|34ef102fd881482549ee8d26046671c02d9b244d
+my_stock/priv-app/AIUnit/lib/arm64/libc++_shared.so:system_ext/priv-app/AIUnit/lib/arm64/libc++_shared.so;EXTRACT_ONLY|212e8306fe42b866205594307f60e94f609a7475
+my_stock/priv-app/AIUnit/lib/arm64/libc++.so:system_ext/priv-app/AIUnit/lib/arm64/libc++.so;EXTRACT_ONLY|5952b532a7044c4eacab4c1ea49ddd3e837ddedb
+my_stock/priv-app/AIUnit/lib/arm64/libdatastore_shared_counter.so:system_ext/priv-app/AIUnit/lib/arm64/libdatastore_shared_counter.so;EXTRACT_ONLY|095e1695040c0c196424b358474c4a8198ca3ac9
+my_stock/priv-app/AIUnit/lib/arm64/libdmabufheap.so:system_ext/priv-app/AIUnit/lib/arm64/libdmabufheap.so;EXTRACT_ONLY|3b31629d6aeec5487b2468992c4fca5d25e6d1e5
+my_stock/priv-app/AIUnit/lib/arm64/libopencv_java4.so:system_ext/priv-app/AIUnit/lib/arm64/libopencv_java4.so;EXTRACT_ONLY|c984dfe969a523b4e8129f60ae567d6be65131b0
+my_stock/app/FileEncryption/FileEncryption.apk:system_ext/priv-app/FileEncryption/FileEncryption.apk|e00ef62711302c131dada5c1fca985454933f52e|19aed87d3c126dbed8f835c7a4f6a132b1cc7baf

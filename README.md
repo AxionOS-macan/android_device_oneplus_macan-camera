@@ -40,3 +40,16 @@ vendor/oneplus/macan-camera
 
 After changing `proprietary-files.txt`, rerun `./extract-files.py` against the
 OP15R dump before building.
+
+### OnePlus Gallery
+
+OnePlus Gallery (`OppoGallery2`), `AIUnit` (for the AI editor) and Private
+Safe (`FileEncryption`) are pinned to OxygenOS 17.0.1.200 (CPH2769_11.C.17),
+a newer build than the camera blobs. Extract them from that dump with:
+
+```
+./extract-files.py /path/to/CPH2769_17.0.1.200/dump --section "OnePlus Gallery*"
+```
+
+`OppoGallery2.apk` is over GitHub's 100 MB limit, so the fixups split it into
+20M parts; `vendorsetup.sh` joins them back together.
