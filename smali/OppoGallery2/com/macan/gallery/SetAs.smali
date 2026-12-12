@@ -6,9 +6,11 @@
 # MediaObject.d() (content://media/... from the gallery's own item id, which
 # isn't the MediaStore _id on this ROM) to PictureEditorDM.a ->
 # WallpaperManager.getCropAndSetWallpaperIntent, straight to one cropper.
-# Share the real file through the gallery FileProvider and open the system
-# "Set as" (ATTACH_DATA) chooser: the wallpaper picker (home / lock / both),
-# contacts, other apps.
+# Share the real file through the gallery FileProvider and send it straight
+# to the app that takes CROP_AND_SET_WALLPAPER (the theme picker: home / lock
+# / both). Don't use getCropAndSetWallpaperIntent, which only accepts the home
+# app or config_wallpaperCropperPackage, and neither is the theme picker. If
+# nothing takes it, open the "Set as" (ATTACH_DATA) chooser instead.
 
 
 # z550: zrv -> FileProvider URI for the item's file, else the original URI.
@@ -33,6 +35,44 @@
 # Replaces IPictureEditorDM.a(activity, uri, isLivePhoto).
 .method public static start(Landroid/app/Activity;Landroid/net/Uri;Z)V
     .locals 6
+
+    :try_start_wp
+    new-instance v0, Landroid/content/Intent;
+
+    const-string v1, "android.service.wallpaper.CROP_AND_SET_WALLPAPER"
+
+    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+
+    const-string v1, "image/*"
+
+    invoke-virtual {v0, p1, v1}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;
+
+    const/4 v2, 0x1
+
+    invoke-virtual {v0, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    const-string v2, ""
+
+    invoke-static {v2, p1}, Landroid/content/ClipData;->newRawUri(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;
+
+    move-result-object v2
+
+    invoke-virtual {v0, v2}, Landroid/content/Intent;->setClipData(Landroid/content/ClipData;)V
+
+    invoke-virtual {p0, v0}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+    :try_end_wp
+    .catch Ljava/lang/Throwable; {:try_start_wp .. :try_end_wp} :catch_wp
+
+    return-void
+
+    :catch_wp
+    move-exception v0
+
+    const-string v1, "MacanSetAs"
+
+    const-string v2, "no crop-and-set picker, using Set as"
+
+    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
     :try_start_0
     new-instance v0, Landroid/content/Intent;

@@ -967,7 +967,7 @@ def blob_fixup_oppogallery_share_preview(ctx, file, file_path, *args, tmp_dir=No
 
 def blob_fixup_oppogallery_set_as_wallpaper(ctx, file, file_path, *args, tmp_dir=None, **kwargs):
     # "Set as wallpaper" went straight to one cropper with a wrong media URI.
-    # Open the system "Set as" chooser with the real file instead. See SetAs.
+    # Hand the real file to the theme picker instead. See SetAs.
     if tmp_dir is None:
         return
 

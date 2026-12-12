@@ -242,7 +242,7 @@ system_ext/lib64/liboplus-uah-client.so;MODULE_SUFFIX=_system_ext
 system_ext/lib64/vendor.oplus.hardware.cameraMDM@1.0.so
 
 # OnePlus Gallery - from OnePlus 15R (OxygenOS 17.0.1.200 CPH2769_11.C.17)
-my_stock/priv-app/OppoGallery2/OppoGallery2.apk:system_ext/priv-app/OppoGallery2/OppoGallery2.apk;OVERRIDES=Glimpse,Gallery2|3352880a3c46c37990040eceac84a0d920034c3d|4c25c27203764cb43872fdae4ee52eb995377d8c
+my_stock/priv-app/OppoGallery2/OppoGallery2.apk:system_ext/priv-app/OppoGallery2/OppoGallery2.apk;OVERRIDES=Glimpse,Gallery2|3352880a3c46c37990040eceac84a0d920034c3d|fccbd309aa8e99bc163b019d3f9503c85709bd29
 odm/lib64/libQnnHtp.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtp.so;EXTRACT_ONLY|f32303261555882f94cbdde42a628c1283ed84e5
 odm/lib64/libQnnHtpPrepare.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtpPrepare.so;EXTRACT_ONLY|38a542e65dd46167e14cf6d7595d8cdf6482cb43
 odm/lib64/libQnnHtpV81CalculatorStub.so:system_ext/priv-app/OppoGallery2/lib/arm64/libQnnHtpV81CalculatorStub.so;EXTRACT_ONLY|8bd930fb3b5eedf0cebf89721a7dcc3124db7cdf
