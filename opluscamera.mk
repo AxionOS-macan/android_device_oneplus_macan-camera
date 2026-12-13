@@ -115,6 +115,11 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
     ro.build.version.oplus.sub_api=47 \
     ro.vendor.oplus.vendorxml.enable=1
 
+# The gallery's video player only plays AC3, E-AC3 and AC4 audio when
+# the audio effect type is Dolby.
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    ro.oplus.audio.effect.type=dolby
+
 # Photo
 $(call soong_config_set,camera,package_name,com.oplus.packageName)
 
